@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 199309L
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,7 +12,7 @@ void sieve(int num_seeds, int *seeds, bool *marked, int *chuncks)
 {
     #pragma omp parallel
     {
-        printf("Hello from thread %d of %d\n", omp_get_thread_num(), omp_get_num_threads());
+        //printf("Hello from thread %d of %d\n", omp_get_thread_num(), omp_get_num_threads());
         int tid = omp_get_thread_num();
         int start = chuncks[tid];
         int end = chuncks[tid + 1];
@@ -116,6 +117,7 @@ int main(int argc, char *argv[], char* envp[])
                      (end.tv_nsec - start.tv_nsec) / 1e9;
     printf("Elapsed: %.9f seconds\n", elapsed);
 
+    /*
     printf("[");
     for(int i = 2; i <= Max; i++)
     {
@@ -125,6 +127,7 @@ int main(int argc, char *argv[], char* envp[])
         }
     } 
     printf("]\n");
+    */
 
 
 }

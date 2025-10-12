@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/time.h>
+#include <omp.h>
 
 #define FINALIZE "\
 ffmpeg -y -start_number 0 -i out%d.pgm output.gif\n\
@@ -70,6 +71,7 @@ static void print_to_pgm(int ** array, int N, int t) {
 #endif
 
 int main (int argc, char * argv[]) {
+	int threads;
 	int N;	 			//array dimensions
 	int T; 				//time steps
 	int ** current, ** previous; 	//arrays - one for current timestep, one for previous timestep
@@ -80,14 +82,16 @@ int main (int argc, char * argv[]) {
 	struct timeval ts,tf;
 
 	/*Read input arguments*/
-	if (argc != 3) {
+	if (argc != 4) {
 		fprintf(stderr, "Usage: ./exec ArraySize TimeSteps\n");
 		exit(-1);
 	}
 	else {
-		N = atoi(argv[1]);
-		T = atoi(argv[2]);
+		threads = atoi(argv[1]);
+		N = atoi(argv[2]);
+		T = atoi(argv[3]);
 	}
+	omp_set_num_threads(threads);
 
 	/*Allocate and initialize matrices*/
 	current = allocate_array(N);			//allocate array for current time step
@@ -103,7 +107,9 @@ int main (int argc, char * argv[]) {
 
 	gettimeofday(&ts,NULL);
 	for (t = 0 ; t < T ; t++) {
+		#pragma omp parallel for default(none) shared(previous, current, N) private(nbrs, j)
 		for (i = 1 ; i < N-1 ; i++)
+		{
 			for (j = 1 ; j < N-1 ; j++) {
 				nbrs = previous[i+1][j+1] + previous[i+1][j] + previous[i+1][j-1] \
 					+ previous[i][j-1] + previous[i][j+1] \
@@ -113,7 +119,7 @@ int main (int argc, char * argv[]) {
 				else 
 					current[i][j] = 0;
 			}
-	
+		}
 		#ifdef OUTPUT
 		print_to_pgm(current, N, t+1);
 		#endif
